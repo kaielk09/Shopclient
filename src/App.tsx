@@ -1,50 +1,69 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
-  Activity, Box, ChevronDown, CircleHelp, Download, FolderOpen,
-  Gamepad2, HardDrive, Home, Layers3, Play, Plus, Settings,
-  ShieldCheck, Sparkles, UserRound, Wifi
+  Activity, Box, ChevronDown, CircleHelp, Download, FolderOpen, Gamepad2,
+  HardDrive, Home, Layers3, Search, Settings, ShieldCheck, Sparkles, UserRound,
+  Wifi, Puzzle, UserCircle2, SlidersHorizontal, ExternalLink, CheckCircle2,
+  LoaderCircle, RefreshCw, Cpu, Monitor, Trash2
 } from "lucide-react";
 
-type Page = "home" | "versions" | "modpacks" | "settings";
+type Page = "home" | "versions" | "mods" | "modpacks" | "profile" | "settings";
+type Loader = "fabric" | "forge" | "neoforge" | "quilt";
+type ModrinthProject = {
+  project_id: string; slug: string; title: string; description: string; author: string;
+  downloads: number; icon_url?: string; categories: string[]; versions: string[];
+};
+type InstallState = Record<string, "installing" | "installed" | "error">;
 
 const navItems: { id: Page; label: string; icon: typeof Home }[] = [
   { id: "home", label: "Strona główna", icon: Home },
   { id: "versions", label: "Instalacje", icon: Layers3 },
+  { id: "mods", label: "Mody", icon: Puzzle },
   { id: "modpacks", label: "Modpacki", icon: Box },
+  { id: "profile", label: "Profil gracza", icon: UserCircle2 },
   { id: "settings", label: "Ustawienia", icon: Settings }
 ];
+
+const formatDownloads = (value: number) => value >= 1_000_000 ? (value / 1_000_000).toFixed(1) + " mln" : value >= 1000 ? (value / 1000).toFixed(1) + " tys." : String(value);
 
 function App() {
   const [page, setPage] = useState<Page>("home");
   const [profileOpen, setProfileOpen] = useState(false);
+  const [nickname, setNickname] = useState("Gracz");
+  const [gameVersion, setGameVersion] = useState("1.21.1");
+  const [loader, setLoader] = useState<Loader>("fabric");
+  const [gameDirectory, setGameDirectory] = useState("");
+  const [directoryBusy, setDirectoryBusy] = useState(false);
+  const [directoryError, setDirectoryError] = useState("");
+
+  useEffect(() => {
+    window.shoop?.getGameDirectory().then(path => { if (path) setGameDirectory(path); }).catch(() => {});
+  }, []);
+
+  const chooseDirectory = async () => {
+    if (!window.shoop) { setDirectoryError("Uruchom aplikację Shoop Launcher, aby wybrać folder gry."); return; }
+    setDirectoryBusy(true); setDirectoryError("");
+    try {
+      const selected = await window.shoop.chooseGameDirectory();
+      if (selected) setGameDirectory(selected);
+    } catch { setDirectoryError("Nie udało się wybrać folderu."); }
+    finally { setDirectoryBusy(false); }
+  };
 
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <div className="brand">
-          <div className="brand-mark"><span>S</span></div>
-          <div className="brand-copy"><strong>SHOOP</strong><small>LAUNCHER</small></div>
-        </div>
-
+        <div className="brand"><div className="brand-mark"><span>S</span></div><div className="brand-copy"><strong>SHOOP</strong><small>LAUNCHER</small></div></div>
         <div className="sidebar-label">MENU GŁÓWNE</div>
         <nav className="navigation">
           {navItems.map(({ id, label, icon: Icon }) => (
             <button key={id} className={`nav-item ${page === id ? "active" : ""}`} onClick={() => setPage(id)}>
-              <Icon size={18} strokeWidth={1.8} />
-              <span>{label}</span>
-              {page === id && <span className="active-indicator" />}
+              <Icon size={18} strokeWidth={1.8} /><span>{label}</span>{page === id && <span className="active-indicator" />}
             </button>
           ))}
         </nav>
-
         <div className="sidebar-bottom">
-          <div className="support-card">
-            <div className="support-icon"><CircleHelp size={17} /></div>
-            <strong>Potrzebujesz pomocy?</strong>
-            <p>Sprawdź wskazówki i informacje o launcherze.</p>
-            <button onClick={() => setPage("settings")}>Centrum pomocy <span>↗</span></button>
-          </div>
-          <div className="sidebar-version"><span className="status-dot" /> SHOOP LAUNCHER <span>v0.1.0</span></div>
+          <div className="support-card"><div className="support-icon"><CircleHelp size={17} /></div><strong>Potrzebujesz pomocy?</strong><p>Sprawdź wskazówki i informacje o launcherze.</p><button onClick={() => setPage("settings")}>Centrum pomocy <span>↗</span></button></div>
+          <div className="sidebar-version"><span className="status-dot" /> SHOOP LAUNCHER <span>v0.2.0</span></div>
         </div>
       </aside>
 
@@ -52,66 +71,120 @@ function App() {
         <header className="topbar">
           <div className="breadcrumb"><span>SHOOP</span><i>/</i>{navItems.find(item => item.id === page)?.label}</div>
           <div className="top-actions">
-            <div className="online-status"><span className="status-dot" /> Wszystkie systemy działają</div>
-            <button className="icon-button" aria-label="Pobieranie"><Download size={17} /></button>
+            <div className="online-status"><span className="status-dot" /> Modrinth API dostępne</div>
+            <button className="icon-button" aria-label="Mody" onClick={() => setPage("mods")}><Download size={17} /></button>
             <div className="profile-wrap">
-              <button className="profile-button" onClick={() => setProfileOpen(!profileOpen)}>
-                <div className="avatar"><UserRound size={17} /></div>
-                <span>Gracz</span><ChevronDown size={14} />
-              </button>
-              {profileOpen && <div className="profile-menu"><strong>Profil gracza</strong><span>Logowanie dodamy później.</span></div>}
+              <button className="profile-button" onClick={() => setProfileOpen(!profileOpen)}><div className="avatar"><UserRound size={17} /></div><span>{nickname || "Gracz"}</span><ChevronDown size={14} /></button>
+              {profileOpen && <div className="profile-menu"><strong>{nickname || "Gracz"}</strong><span>Profil lokalny</span><button onClick={() => { setPage("profile"); setProfileOpen(false); }}>Zarządzaj profilem</button></div>}
             </div>
           </div>
         </header>
 
-        {page === "home" && <HomePage onPlay={() => {}} onNavigate={setPage} />}
-        {page === "versions" && <SectionPage icon={<Layers3 />} eyebrow="TWOJE GRY" title="Instalacje" description="Zarządzaj wersjami Minecrafta i konfiguracjami gry." action="Nowa instalacja" />}
-        {page === "modpacks" && <SectionPage icon={<Box />} eyebrow="TWOJA KOLEKCJA" title="Modpacki" description="Przygotuj miejsce na swoje ulubione paczki modyfikacji." action="Przeglądaj modpacki" />}
-        {page === "settings" && <SectionPage icon={<Settings />} eyebrow="PERSONALIZACJA" title="Ustawienia" description="Tutaj pojawią się ustawienia launchera i gry." action="Ustawienia wkrótce" />}
+        {page === "home" && <HomePage nickname={nickname} onPlay={() => setPage("versions")} onNavigate={setPage} gameDirectory={gameDirectory} />}
+        {page === "versions" && <InstallationsPage gameVersion={gameVersion} setGameVersion={setGameVersion} loader={loader} setLoader={setLoader} gameDirectory={gameDirectory} onChooseDirectory={chooseDirectory} directoryBusy={directoryBusy} directoryError={directoryError} />}
+        {page === "mods" && <ModsPage gameVersion={gameVersion} loader={loader} gameDirectory={gameDirectory} onChooseDirectory={chooseDirectory} />}
+        {page === "modpacks" && <PlaceholderPage eyebrow="TWOJA KOLEKCJA" title="Modpacki" description="Odkrywaj gotowe zestawy modów i przygotowuj własne profile gry." icon={<Box />} />}
+        {page === "profile" && <ProfilePage nickname={nickname} setNickname={setNickname} />}
+        {page === "settings" && <SettingsPage gameDirectory={gameDirectory} onChooseDirectory={chooseDirectory} directoryBusy={directoryBusy} directoryError={directoryError} />}
       </main>
     </div>
   );
 }
 
-function HomePage({ onPlay, onNavigate }: { onPlay: () => void; onNavigate: (page: Page) => void }) {
-  return (
-    <div className="content">
-      <div className="welcome-row">
-        <div><div className="eyebrow"><Sparkles size={13} /> TWOJE MIEJSCE DO GRY</div><h1>Witaj w <span>Shoop.</span></h1><p>Wszystko, czego potrzebujesz, aby rozpocząć przygodę.</p></div>
-        <div className="welcome-chip"><ShieldCheck size={16} /> Twoje centrum Minecraft</div>
-      </div>
-
-      <section className="hero-card">
-        <div className="hero-glow glow-one" /><div className="hero-glow glow-two" />
-        <div className="hero-content">
-          <div className="hero-tag"><span className="tag-dot" /> GOTOWY NA NOWĄ PRZYGODĘ?</div>
-          <h2>Twój świat.<br /><span>Twoje zasady.</span></h2>
-          <p>Przygotuj się do gry. Twoja kolejna przygoda<br className="desktop-break" /> zaczyna się właśnie tutaj.</p>
-          <button className="play-button" onClick={onPlay}><Play size={17} fill="currentColor" /> Uruchom Minecraft <span>→</span></button>
-          <div className="hero-footnote"><ShieldCheck size={13} /> Bezpieczne zarządzanie instalacją</div>
-        </div>
-        <div className="hero-art" aria-hidden="true">
-          <div className="orbit orbit-a" /><div className="orbit orbit-b" />
-          <div className="pixel-cube cube-back" /><div className="pixel-cube cube-main"><div /><div /><div /></div>
-          <div className="cube-shadow" />
-          <div className="floating-square square-a" /><div className="floating-square square-b" />
-        </div>
-        <div className="hero-number">01 <span>/ 04</span></div>
-      </section>
-
-      <div className="section-heading"><div><span className="eyebrow">SZYBKI DOSTĘP</span><h3>Twoje centrum dowodzenia</h3></div><span className="muted-caption">Wszystko pod ręką</span></div>
-      <div className="dashboard-grid">
-        <article className="info-card featured-card"><div className="card-icon purple"><Gamepad2 size={19} /></div><div className="card-topline"><span>AKTUALNA INSTALACJA</span><span className="mini-status">NIE SKONFIGUROWANO</span></div><h4>Wybierz swoją wersję</h4><p>Skonfiguruj pierwszą instalację Minecrafta, aby rozpocząć.</p><button className="text-action" onClick={() => onNavigate("versions")}>Przejdź do instalacji <span>→</span></button></article>
-        <article className="info-card"><div className="card-icon blue"><HardDrive size={19} /></div><div className="card-topline"><span>PRZECHOWYWANIE</span></div><h4>Folder gry</h4><p>Twoje pliki gry będą przechowywane lokalnie na komputerze.</p><div className="card-meta"><FolderOpen size={14} /> Lokalizacja do ustawienia</div></article>
-        <article className="info-card"><div className="card-icon green"><Activity size={19} /></div><div className="card-topline"><span>STATUS LAUNCHERA</span></div><h4>Wszystko gotowe</h4><p>Interfejs Shoop Launcher działa poprawnie.</p><div className="card-meta"><Wifi size={14} /> Interfejs aktywny</div></article>
-      </div>
-      <div className="bottom-note"><div className="note-icon"><Sparkles size={15} /></div><span><strong>To dopiero początek.</strong> Kolejne funkcje Shoop Launcher pojawią się w następnych aktualizacjach.</span><span className="note-version">BUILD 001</span></div>
+function HomePage({ nickname, onPlay, onNavigate, gameDirectory }: { nickname: string; onPlay: () => void; onNavigate: (page: Page) => void; gameDirectory: string }) {
+  return <div className="content">
+    <div className="welcome-row"><div><div className="eyebrow"><Sparkles size={13} /> TWOJE MIEJSCE DO GRY</div><h1>Witaj, <span>{nickname || "Graczu"}.</span></h1><p>Twoje centrum Minecraft — instalacje, mody i profile w jednym miejscu.</p></div><div className="welcome-chip"><ShieldCheck size={16} /> Shoop Launcher</div></div>
+    <section className="hero-card"><div className="hero-glow glow-one" /><div className="hero-glow glow-two" /><div className="hero-content"><div className="hero-tag"><span className="tag-dot" /> TWOJA NASTĘPNA PRZYGODA</div><h2>Twój świat.<br /><span>Twoje zasady.</span></h2><p>Skonfiguruj Minecrafta, dobierz mody<br className="desktop-break" /> i uruchom swoją rozgrywkę.</p><button className="play-button" onClick={onPlay}><Gamepad2 size={17} /> Konfiguruj grę <span>→</span></button><div className="hero-footnote"><ShieldCheck size={13} /> Zarządzanie plikami lokalnie na komputerze</div></div><div className="hero-art" aria-hidden="true"><div className="orbit orbit-a" /><div className="orbit orbit-b" /><div className="pixel-cube cube-back" /><div className="pixel-cube cube-main"><div /><div /><div /></div><div className="cube-shadow" /><div className="floating-square square-a" /><div className="floating-square square-b" /></div><div className="hero-number">SHOOP <span>/ 02</span></div></section>
+    <div className="section-heading"><div><span className="eyebrow">SZYBKI DOSTĘP</span><h3>Twoje centrum dowodzenia</h3></div><span className="muted-caption">Wszystko pod ręką</span></div>
+    <div className="dashboard-grid">
+      <article className="info-card featured-card"><div className="card-icon purple"><Gamepad2 size={19} /></div><div className="card-topline"><span>USTAWIENIA GRY</span><span className="mini-status">KONFIGURACJA</span></div><h4>Wybierz instalację</h4><p>Ustaw wersję Minecrafta i loader modów.</p><button className="text-action" onClick={() => onNavigate("versions")}>Otwórz instalacje <span>→</span></button></article>
+      <article className="info-card"><div className="card-icon blue"><Puzzle size={19} /></div><div className="card-topline"><span>KATALOG MODÓW</span></div><h4>Odkrywaj mody</h4><p>Przeglądaj projekty z Modrinth i instaluj je jednym kliknięciem.</p><button className="text-action" onClick={() => onNavigate("mods")}>Przeglądaj mody <span>→</span></button></article>
+      <article className="info-card"><div className="card-icon green"><HardDrive size={19} /></div><div className="card-topline"><span>FOLDER GRY</span></div><h4>{gameDirectory ? "Folder ustawiony" : "Wybierz folder gry"}</h4><p>{gameDirectory || "Wskaż lokalizację, w której launcher ma przechowywać mody."}</p><button className="text-action" onClick={() => onNavigate("settings")}>Ustawienia <span>→</span></button></article>
     </div>
-  );
+    <div className="bottom-note"><div className="note-icon"><Sparkles size={15} /></div><span><strong>Shoop Launcher 0.2.0.</strong> Katalog modów korzysta z publicznego Modrinth API.</span><span className="note-version">BUILD 002</span></div>
+  </div>;
 }
 
-function SectionPage({ icon, eyebrow, title, description, action }: { icon: React.ReactNode; eyebrow: string; title: string; description: string; action: string }) {
-  return <div className="content subpage"><div className="eyebrow">{eyebrow}</div><h1>{title}</h1><p className="subpage-description">{description}</p><div className="empty-state"><div className="empty-icon">{icon}</div><h3>Przygotowujemy tę sekcję</h3><p>{action} — ta funkcja zostanie dodana w kolejnym etapie.</p><span className="coming-soon">WKRÓTCE</span></div></div>;
+function InstallationsPage({ gameVersion, setGameVersion, loader, setLoader, gameDirectory, onChooseDirectory, directoryBusy, directoryError }: any) {
+  return <div className="content subpage"><div className="eyebrow"><Layers3 size={13} /> TWOJE ŚRODOWISKO GRY</div><h1>Instalacje</h1><p className="subpage-description">Wybierz wersję Minecrafta i loader używany przy wyszukiwaniu oraz instalowaniu modów.</p>
+    <div className="settings-grid">
+      <section className="panel"><div className="panel-heading"><div className="card-icon purple"><Gamepad2 size={18} /></div><div><h3>Konfiguracja Minecrafta</h3><p>Ustawienia używane w katalogu modów</p></div></div>
+        <label className="field-label">WERSJA MINECRAFTA</label><select className="select-field" value={gameVersion} onChange={e => setGameVersion(e.target.value)}>{["1.21.1","1.21.4","1.21.3","1.20.1","1.20.4","1.19.2","1.18.2","1.16.5"].map(v => <option key={v}>{v}</option>)}</select>
+        <label className="field-label">MOD LOADER</label><div className="loader-grid">{(["fabric","forge","neoforge","quilt"] as Loader[]).map(l => <button key={l} className={loader === l ? "loader-option selected" : "loader-option"} onClick={() => setLoader(l)}><span className={`loader-mark ${l}`}>{l === "neoforge" ? "N" : l[0].toUpperCase()}</span><span>{l === "neoforge" ? "NeoForge" : l[0].toUpperCase()+l.slice(1)}</span></button>)}</div>
+      </section>
+      <section className="panel"><div className="panel-heading"><div className="card-icon blue"><FolderOpen size={18} /></div><div><h3>Lokalizacja gry</h3><p>Folder docelowy dla plików i modów</p></div></div><div className="directory-box"><HardDrive size={17} /><span>{gameDirectory || "Nie wybrano folderu gry"}</span></div><button className="primary-button" onClick={onChooseDirectory} disabled={directoryBusy}>{directoryBusy ? <LoaderCircle className="spin" size={16}/> : <FolderOpen size={16}/>} Wybierz folder</button>{directoryError && <p className="error-text">{directoryError}</p>}<p className="helper-text">Mody będą zapisywane w podfolderze <code>mods</code> wybranego katalogu.</p></section>
+    </div>
+    <div className="info-banner"><ShieldCheck size={18}/><span><strong>Bezpieczna instalacja.</strong> Pliki pobierane są bezpośrednio z CDN Modrinth. Folder docelowy wybierasz samodzielnie.</span></div>
+  </div>;
+}
+
+function ModsPage({ gameVersion, loader, gameDirectory, onChooseDirectory }: { gameVersion: string; loader: Loader; gameDirectory: string; onChooseDirectory: () => Promise<void> }) {
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState("downloads");
+  const [projects, setProjects] = useState<ModrinthProject[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [installing, setInstalling] = useState<InstallState>({});
+  const [notice, setNotice] = useState("");
+
+  const search = async () => {
+    setLoading(true); setError(""); setNotice("");
+    try {
+      const facets = JSON.stringify([["project_type:mod"], [`categories:${loader}`], [`versions:${gameVersion}`]]);
+      const url = new URL("https://api.modrinth.com/v2/search");
+      if (query.trim()) url.searchParams.set("query", query.trim());
+      url.searchParams.set("facets", facets); url.searchParams.set("limit", "24"); url.searchParams.set("index", sort);
+      const response = await fetch(url.toString(), { headers: { "User-Agent": "kaielk09/ShoopLauncher/0.2.0" } });
+      if (!response.ok) throw new Error(`Modrinth zwrócił błąd HTTP ${response.status}`);
+      const data = await response.json();
+      setProjects(data.hits ?? []);
+    } catch (e) { setError(e instanceof Error ? e.message : "Nie udało się pobrać listy modów."); }
+    finally { setLoading(false); }
+  };
+
+  useEffect(() => { void search(); }, [gameVersion, loader, sort]);
+
+  const installMod = async (project: ModrinthProject) => {
+    if (!window.shoop) { setNotice("Instalowanie jest dostępne w aplikacji desktopowej Shoop Launcher."); return; }
+    setInstalling(s => ({ ...s, [project.project_id]: "installing" })); setNotice("");
+    try {
+      let target = gameDirectory;
+      if (!target) { target = await window.shoop.chooseGameDirectory() || ""; if (!target) throw new Error("Wybierz folder gry, aby kontynuować."); }
+      const result = await window.shoop.installMod({ projectId: project.project_id, gameVersion, loader, gameDirectory: target });
+      setInstalling(s => ({ ...s, [project.project_id]: "installed" }));
+      setNotice(`Zainstalowano ${project.title} — ${result.fileName}`);
+    } catch (e) {
+      setInstalling(s => ({ ...s, [project.project_id]: "error" }));
+      setNotice(e instanceof Error ? e.message : "Nie udało się zainstalować moda.");
+    }
+  };
+
+  return <div className="content mods-page">
+    <div className="page-title-row"><div><div className="eyebrow"><Puzzle size={13}/> MODRINTH DISCOVER</div><h1>Katalog modów</h1><p className="subpage-description">Znajdź dodatki do swojej wersji Minecrafta i instaluj je jednym kliknięciem.</p></div><div className="api-pill"><span className="status-dot"/> MODRINTH API</div></div>
+    <div className="mods-toolbar"><div className="search-box"><Search size={17}/><input value={query} onChange={e => setQuery(e.target.value)} onKeyDown={e => e.key === "Enter" && search()} placeholder="Szukaj modów, np. Sodium, JEI, Xaero..." /><button onClick={search}>Szukaj</button></div><div className="filter-chip"><SlidersHorizontal size={14}/><span>{gameVersion}</span><b>·</b><span>{loader === "neoforge" ? "NeoForge" : loader[0].toUpperCase()+loader.slice(1)}</span></div><select className="sort-select" value={sort} onChange={e => setSort(e.target.value)}><option value="downloads">Najpopularniejsze</option><option value="relevance">Trafność</option><option value="newest">Najnowsze</option><option value="updated">Ostatnio aktualizowane</option></select></div>
+    {!gameDirectory && <div className="info-banner compact"><FolderOpen size={17}/><span>Wybierz folder gry, aby móc instalować mody.</span><button onClick={onChooseDirectory}>Wybierz folder</button></div>}
+    {notice && <div className="notice-banner"><CheckCircle2 size={16}/>{notice}</div>}
+    {error && <div className="error-banner">{error}<button onClick={search}><RefreshCw size={14}/> Spróbuj ponownie</button></div>}
+    {loading ? <div className="loading-state"><LoaderCircle className="spin" size={28}/><span>Pobieranie modów z Modrinth...</span></div> : !error && projects.length === 0 ? <div className="empty-state"><div className="empty-icon"><Search/></div><h3>Nie znaleziono modów</h3><p>Zmień wyszukiwanie lub wybierz inną wersję Minecrafta albo loader.</p></div> : <div className="mods-grid">{projects.map(project => <article className="mod-card" key={project.project_id}>
+      <div className="mod-card-top"><div className="mod-icon">{project.icon_url ? <img src={project.icon_url} alt="" loading="lazy"/> : <Puzzle size={23}/>}</div><div className="mod-title-wrap"><h3>{project.title}</h3><span>Autor: {project.author}</span></div><a className="external-link" href={`https://modrinth.com/mod/${project.slug}`} target="_blank" rel="noreferrer" title="Otwórz na Modrinth"><ExternalLink size={14}/></a></div>
+      <p className="mod-description">{project.description}</p><div className="mod-card-meta"><span><Download size={13}/>{formatDownloads(project.downloads)}</span><span><Monitor size={13}/>{gameVersion}</span><span className="loader-tag">{loader}</span></div>
+      <button className={installing[project.project_id] === "installed" ? "install-button installed" : "install-button"} disabled={installing[project.project_id] === "installing" || installing[project.project_id] === "installed"} onClick={() => installMod(project)}>{installing[project.project_id] === "installing" ? <><LoaderCircle className="spin" size={15}/> Instalowanie...</> : installing[project.project_id] === "installed" ? <><CheckCircle2 size={15}/> Zainstalowano</> : installing[project.project_id] === "error" ? <><RefreshCw size={15}/> Spróbuj ponownie</> : <><Download size={15}/> Zainstaluj</>}</button>
+    </article>)}</div>}
+    <div className="mods-footer"><span>Wyniki dostarcza Modrinth. Sprawdź wymagania i zależności moda przed uruchomieniem gry.</span><a href="https://modrinth.com" target="_blank" rel="noreferrer">Modrinth <ExternalLink size={12}/></a></div>
+  </div>;
+}
+
+function ProfilePage({ nickname, setNickname }: { nickname: string; setNickname: (value: string) => void }) {
+  const [draft, setDraft] = useState(nickname);
+  return <div className="content subpage"><div className="eyebrow"><UserCircle2 size={13}/> TWOJE KONTO</div><h1>Profil gracza</h1><p className="subpage-description">Zarządzaj nazwą wyświetlaną w Shoop Launcher.</p><section className="panel profile-panel"><div className="large-avatar"><UserRound size={34}/></div><div className="profile-details"><h3>{nickname || "Gracz"}</h3><span className="local-label">PROFIL LOKALNY · OFFLINE</span><label className="field-label">NAZWA GRACZA</label><input className="text-field" maxLength={16} value={draft} onChange={e => setDraft(e.target.value)} placeholder="Wpisz nazwę gracza"/><button className="primary-button" disabled={!draft.trim()} onClick={() => setNickname(draft.trim())}>Zapisz nazwę</button><p className="helper-text">To na razie lokalny profil wyglądu. Logowanie Microsoft i konta Minecraft dodamy osobnym etapem.</p></div></section></div>;
+}
+
+function SettingsPage({ gameDirectory, onChooseDirectory, directoryBusy, directoryError }: any) {
+  return <div className="content subpage"><div className="eyebrow"><Settings size={13}/> PERSONALIZACJA</div><h1>Ustawienia</h1><p className="subpage-description">Konfiguracja aplikacji i lokalizacji plików.</p><section className="panel settings-single"><div className="panel-heading"><div className="card-icon blue"><FolderOpen size={18}/></div><div><h3>Folder Minecraft</h3><p>Miejsce przechowywania modów i danych gry</p></div></div><div className="directory-box"><HardDrive size={17}/><span>{gameDirectory || "Nie wybrano folderu"}</span></div><button className="primary-button" onClick={onChooseDirectory} disabled={directoryBusy}>{directoryBusy ? <LoaderCircle className="spin" size={16}/> : <FolderOpen size={16}/>} Zmień folder</button>{directoryError && <p className="error-text">{directoryError}</p>}</section></div>;
+}
+
+function PlaceholderPage({ eyebrow, title, description, icon }: { eyebrow: string; title: string; description: string; icon: React.ReactNode }) {
+  return <div className="content subpage"><div className="eyebrow">{eyebrow}</div><h1>{title}</h1><p className="subpage-description">{description}</p><div className="empty-state"><div className="empty-icon">{icon}</div><h3>Ta sekcja jest przygotowywana</h3><p>W kolejnej aktualizacji dodamy zarządzanie kolekcją i gotowymi konfiguracjami.</p><span className="coming-soon">WKRÓTCE</span></div></div>;
 }
 
 export default App;
