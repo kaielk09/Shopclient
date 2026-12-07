@@ -131,3 +131,33 @@ button{font:inherit;cursor:pointer}
 .settings-single{max-width:700px;margin-top:30px}
 @media(max-width:1150px){.mods-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.mods-toolbar{flex-wrap:wrap}.search-box{flex-basis:100%}}
 @media(max-width:760px){.page-title-row{align-items:flex-start}.page-title-row h1{font-size:29px}.api-pill{font-size:8px}.mods-grid{grid-template-columns:1fr}.settings-grid{grid-template-columns:1fr}.mods-toolbar{gap:8px}.filter-chip,.sort-select{flex:1;justify-content:center}.profile-panel{flex-direction:column}.loader-grid{grid-template-columns:repeat(2,1fr)}.mods-footer{flex-direction:column}.mods-page{padding-left:12px;padding-right:12px}}
+
+
+/* First-run account selection */
+.account-setup{min-height:100vh;background:radial-gradient(ellipse at 50% 20%,#251a35 0%,#100e16 48%,#09090d 100%);display:flex;flex-direction:column;align-items:center;padding:35px 22px 28px;color:#eeeaf5}
+.setup-brand{display:flex;align-items:center;gap:11px;align-self:flex-start}
+.setup-content{width:min(720px,100%);margin:auto;text-align:center;padding:45px 0}
+.setup-content>.eyebrow{justify-content:center}
+.setup-content h1{font:600 39px 'Space Grotesk';letter-spacing:-1.3px;margin:14px 0 7px}
+.setup-subtitle{color:#928a9e;font-size:12px;margin:0 0 30px}
+.account-choice-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;text-align:left}
+.account-choice{position:relative;min-height:218px;border:1px solid #302b3b;border-radius:13px;background:linear-gradient(145deg,#191621,#111016);padding:19px;color:#eeeaf5;text-align:left;cursor:pointer;transition:.18s}
+.account-choice:hover{border-color:#655080;transform:translateY(-2px)}
+.account-choice.selected{border-color:#9c70dc;box-shadow:0 0 0 1px #9c70dc55,0 12px 40px #0005;background:linear-gradient(145deg,#251b32,#15111d)}
+.choice-icon{width:43px;height:43px;border-radius:11px;display:grid;place-items:center;margin-bottom:15px}
+.choice-icon.offline{background:#30243f;color:#c5a1ff}.choice-icon.microsoft{background:#203148;color:#91c5ff}
+.choice-kicker{font-size:8px;letter-spacing:1.2px;color:#91889f;font-weight:700}
+.account-choice h2{font:600 21px 'Space Grotesk';margin:5px 0 7px}
+.account-choice p{font-size:10px;line-height:1.6;color:#9891a3;margin:0;max-width:260px}
+.choice-check{position:absolute;right:15px;top:17px;font-size:8px;letter-spacing:.7px;color:#bda0e8}
+.setup-form{text-align:left;margin-top:22px;padding:17px;border:1px solid #302b3b;border-radius:10px;background:#121018}
+.setup-form .field-label{margin-top:0}
+.setup-form .helper-text{margin-top:7px}
+.microsoft-info{margin-top:22px;display:flex;gap:12px;text-align:left;padding:15px;border:1px solid #33445b;background:#141c28;border-radius:10px;color:#aab8ca;font-size:10px;line-height:1.6}
+.microsoft-info svg{flex-shrink:0;color:#91c5ff}.microsoft-info strong{color:#d9e8fb}
+.setup-continue{height:45px;width:100%;margin-top:20px;border:0;border-radius:8px;background:linear-gradient(100deg,#a77af5,#8050d5);color:white;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:9px;cursor:pointer}
+.setup-continue:disabled{opacity:.45;cursor:not-allowed}.setup-continue span{margin-left:5px}
+.setup-back{margin-top:12px;border:0;background:none;color:#a99bb9;font-size:10px;cursor:pointer}
+.setup-disclaimer{font-size:9px;line-height:1.5;color:#686173;margin-top:18px}
+.account-change{display:block;margin-top:14px}
+@media(max-width:600px){.setup-content{padding:32px 0}.setup-content h1{font-size:31px}.account-choice-grid{grid-template-columns:1fr}.account-choice{min-height:175px}.account-setup{padding:24px 16px}}
