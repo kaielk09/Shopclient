@@ -5,7 +5,7 @@ import fs from "node:fs/promises";
 type InstallRequest = { projectId: string; gameVersion: string; loader: string; gameDirectory: string };
 const configPath = () => path.join(app.getPath("userData"), "settings.json");
 
-async function readSettings(): Promise<{ gameDirectory?: string }> {
+type LauncherSettings = { gameDirectory?: string; accountMode?: "offline" | "microsoft"; nickname?: string };\n\nasync function readSettings(): Promise<LauncherSettings> {
   try { return JSON.parse(await fs.readFile(configPath(), "utf8")); }
   catch { return {}; }
 }
@@ -16,7 +16,7 @@ async function saveSettings(settings: { gameDirectory?: string }) {
 }
 
 function registerIpc() {
-  ipcMain.handle("shoop:get-game-directory", async () => (await readSettings()).gameDirectory ?? "");
+  ipcMain.handle("shoop:get-game-directory", async () => (await readSettings()).gameDirectory ?? "");\n  ipcMain.handle("shoop:get-account", async () => {\n    const settings = await readSettings();\n    return settings.accountMode ? { mode: settings.accountMode, nickname: settings.nickname ?? "" } : null;\n  });\n  ipcMain.handle("shoop:save-account", async (_event, account: { mode: "offline" | "microsoft"; nickname?: string }) => {\n    if (!account || !["offline", "microsoft"].includes(account.mode)) throw new Error("Nieprawidłowy typ konta.");\n    if (account.mode === "offline" && !/^[A-Za-z0-9_]{3,16}$/.test(account.nickname ?? "")) throw new Error("Nazwa offline musi mieć 3–16 znaków: litery, cyfry lub podkreślenie.");\n    await saveSettings({ accountMode: account.mode, nickname: account.mode === "offline" ? account.nickname : "" });\n    return true;\n  });
 
   ipcMain.handle("shoop:choose-game-directory", async () => {
     const current = (await readSettings()).gameDirectory;
