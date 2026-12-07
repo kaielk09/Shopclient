@@ -8,6 +8,7 @@ import {
 
 type Page = "home" | "versions" | "mods" | "modpacks" | "profile" | "settings";
 type Loader = "fabric" | "forge" | "neoforge" | "quilt";
+type AccountMode = "offline" | "microsoft";
 type ModrinthProject = {
   project_id: string; slug: string; title: string; description: string; author: string;
   downloads: number; icon_url?: string; categories: string[]; versions: string[];
@@ -27,6 +28,10 @@ const formatDownloads = (value: number) => value >= 1_000_000 ? (value / 1_000_0
 
 function App() {
   const [page, setPage] = useState<Page>("home");
+  const [accountMode, setAccountMode] = useState<AccountMode | null>(null);
+  const [accountSetupDone, setAccountSetupDone] = useState(false);
+  const [setupNickname, setSetupNickname] = useState("");
+  const [showAccountSetup, setShowAccountSetup] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [nickname, setNickname] = useState("Gracz");
   const [gameVersion, setGameVersion] = useState("1.21.1");
@@ -84,11 +89,52 @@ function App() {
         {page === "versions" && <InstallationsPage gameVersion={gameVersion} setGameVersion={setGameVersion} loader={loader} setLoader={setLoader} gameDirectory={gameDirectory} onChooseDirectory={chooseDirectory} directoryBusy={directoryBusy} directoryError={directoryError} />}
         {page === "mods" && <ModsPage gameVersion={gameVersion} loader={loader} gameDirectory={gameDirectory} onChooseDirectory={chooseDirectory} />}
         {page === "modpacks" && <PlaceholderPage eyebrow="TWOJA KOLEKCJA" title="Modpacki" description="Odkrywaj gotowe zestawy modów i przygotowuj własne profile gry." icon={<Box />} />}
-        {page === "profile" && <ProfilePage nickname={nickname} setNickname={setNickname} />}
+        {page === "profile" && <ProfilePage nickname={nickname} setNickname={setNickname} accountMode={accountMode} onChangeAccount={() => setShowAccountSetup(true)} />}
         {page === "settings" && <SettingsPage gameDirectory={gameDirectory} onChooseDirectory={chooseDirectory} directoryBusy={directoryBusy} directoryError={directoryError} />}
       </main>
     </div>
   );
+}
+
+
+function AccountSetupPage({ initialMode, nickname, setNickname, onChoose, onBack, canGoBack }: {
+  initialMode: AccountMode | null;
+  nickname: string;
+  setNickname: (value: string) => void;
+  onChoose: (mode: AccountMode, name?: string) => Promise<void>;
+  onBack: () => void;
+  canGoBack: boolean;
+}) {
+  const [mode, setMode] = useState<AccountMode>(initialMode ?? "offline");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const submit = async () => {
+    setBusy(true); setError("");
+    try { await onChoose(mode, nickname.trim()); }
+    catch (e) { setError(e instanceof Error ? e.message : "Nie udało się zapisać ustawień konta."); }
+    finally { setBusy(false); }
+  };
+  return <div className="account-setup">
+    <div className="setup-brand"><div className="brand-mark"><span>S</span></div><div className="brand-copy"><strong>SHOOP</strong><small>LAUNCHER</small></div></div>
+    <div className="setup-content">
+      <div className="eyebrow"><Sparkles size={13}/> WITAJ W SHOOP LAUNCHER</div>
+      <h1>Jak chcesz grać?</h1>
+      <p className="setup-subtitle">Wybierz typ konta, którego chcesz używać w Minecraft.</p>
+      <div className="account-choice-grid">
+        <button className={`account-choice ${mode === "offline" ? "selected" : ""}`} onClick={() => setMode("offline")}>
+          <div className="choice-icon offline"><Gamepad2 size={25}/></div><span className="choice-kicker">BEZ LOGOWANIA</span><h2>Offline</h2><p>Profil lokalny bez logowania do Microsoft. Wpisujesz własną nazwę gracza.</p><span className="choice-check">{mode === "offline" ? "✓ WYBRANO" : "WYBIERZ"}</span>
+        </button>
+        <button className={`account-choice ${mode === "microsoft" ? "selected" : ""}`} onClick={() => setMode("microsoft")}>
+          <div className="choice-icon microsoft"><UserRound size={25}/></div><span className="choice-kicker">OFICJALNE KONTO</span><h2>Premium</h2><p>Logowanie przez oficjalne konto Microsoft połączone z Minecraft.</p><span className="choice-check">{mode === "microsoft" ? "✓ WYBRANO" : "WYBIERZ"}</span>
+        </button>
+      </div>
+      {mode === "offline" ? <div className="setup-form"><label className="field-label">NAZWA GRACZA</label><input className="text-field" value={nickname} maxLength={16} onChange={e => setNickname(e.target.value)} placeholder="Np. Steve_123"/><p className="helper-text">3–16 znaków: litery, cyfry i podkreślenie.</p></div> : <div className="microsoft-info"><ShieldCheck size={18}/><span><strong>Oficjalne logowanie Microsoft</strong><br/>Dostęp do logowania zostanie otwarty w bezpiecznym oknie przeglądarki. Integracja logowania jest kolejnym etapem — nie podawaj hasła na stronie launchera.</span></div>}
+      {error && <div className="error-text">{error}</div>}
+      <button className="setup-continue" disabled={busy || (mode === "offline" && !/^[A-Za-z0-9_]{3,16}$/.test(nickname.trim()))} onClick={submit}>{busy ? <LoaderCircle className="spin" size={17}/> : null}{mode === "offline" ? "Kontynuuj offline" : "Zapisz wybór Premium"} <span>→</span></button>
+      {canGoBack && <button className="setup-back" onClick={onBack}>Wróć do launchera</button>}
+      <p className="setup-disclaimer">Wybór trybu nie omija zabezpieczeń kont Minecraft ani wymagań serwerów.</p>
+    </div>
+  </div>;
 }
 
 function HomePage({ nickname, onPlay, onNavigate, gameDirectory }: { nickname: string; onPlay: () => void; onNavigate: (page: Page) => void; gameDirectory: string }) {
@@ -176,9 +222,9 @@ function ModsPage({ gameVersion, loader, gameDirectory, onChooseDirectory }: { g
   </div>;
 }
 
-function ProfilePage({ nickname, setNickname }: { nickname: string; setNickname: (value: string) => void }) {
+function ProfilePage({ nickname, setNickname, accountMode, onChangeAccount }: { nickname: string; setNickname: (value: string) => void; accountMode: AccountMode | null; onChangeAccount: () => void }) {
   const [draft, setDraft] = useState(nickname);
-  return <div className="content subpage"><div className="eyebrow"><UserCircle2 size={13}/> TWOJE KONTO</div><h1>Profil gracza</h1><p className="subpage-description">Zarządzaj nazwą wyświetlaną w Shoop Launcher.</p><section className="panel profile-panel"><div className="large-avatar"><UserRound size={34}/></div><div className="profile-details"><h3>{nickname || "Gracz"}</h3><span className="local-label">PROFIL LOKALNY · OFFLINE</span><label className="field-label">NAZWA GRACZA</label><input className="text-field" maxLength={16} value={draft} onChange={e => setDraft(e.target.value)} placeholder="Wpisz nazwę gracza"/><button className="primary-button" disabled={!draft.trim()} onClick={() => setNickname(draft.trim())}>Zapisz nazwę</button><p className="helper-text">To na razie lokalny profil wyglądu. Logowanie Microsoft i konta Minecraft dodamy osobnym etapem.</p></div></section></div>;
+  return <div className="content subpage"><div className="eyebrow"><UserCircle2 size={13}/> TWOJE KONTO</div><h1>Profil gracza</h1><p className="subpage-description">Zarządzaj nazwą wyświetlaną w Shoop Launcher.</p><section className="panel profile-panel"><div className="large-avatar"><UserRound size={34}/></div><div className="profile-details"><h3>{nickname || "Gracz"}</h3><span className="local-label">PROFIL LOKALNY · OFFLINE</span><label className="field-label">NAZWA GRACZA</label><input className="text-field" maxLength={16} value={draft} onChange={e => setDraft(e.target.value)} placeholder="Wpisz nazwę gracza"/><button className="primary-button" disabled={!draft.trim()} onClick={() => setNickname(draft.trim())}>Zapisz nazwę</button><p className="helper-text">{accountMode === "offline" ? "Profil offline nie loguje się do usług Microsoft i nie zapewnia dostępu do serwerów wymagających konta premium." : "Tryb konta Microsoft został wybrany. Oficjalne logowanie OAuth i pobieranie profilu Minecraft będą podłączone w następnym etapie."}</p><button className="text-action account-change" onClick={onChangeAccount}>Zmień typ konta →</button></div></section></div>;
 }
 
 function SettingsPage({ gameDirectory, onChooseDirectory, directoryBusy, directoryError }: any) {
