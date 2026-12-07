@@ -64,7 +64,7 @@ function App() {
           </div>
         </header>
 
-        {page === "home" && <HomePage onPlay={() => {}} />}
+        {page === "home" && <HomePage onPlay={() => {}} onNavigate={setPage} />}
         {page === "versions" && <SectionPage icon={<Layers3 />} eyebrow="TWOJE GRY" title="Instalacje" description="Zarządzaj wersjami Minecrafta i konfiguracjami gry." action="Nowa instalacja" />}
         {page === "modpacks" && <SectionPage icon={<Box />} eyebrow="TWOJA KOLEKCJA" title="Modpacki" description="Przygotuj miejsce na swoje ulubione paczki modyfikacji." action="Przeglądaj modpacki" />}
         {page === "settings" && <SectionPage icon={<Settings />} eyebrow="PERSONALIZACJA" title="Ustawienia" description="Tutaj pojawią się ustawienia launchera i gry." action="Ustawienia wkrótce" />}
@@ -73,7 +73,7 @@ function App() {
   );
 }
 
-function HomePage({ onPlay }: { onPlay: () => void }) {
+function HomePage({ onPlay, onNavigate }: { onPlay: () => void; onNavigate: (page: Page) => void }) {
   return (
     <div className="content">
       <div className="welcome-row">
@@ -101,7 +101,7 @@ function HomePage({ onPlay }: { onPlay: () => void }) {
 
       <div className="section-heading"><div><span className="eyebrow">SZYBKI DOSTĘP</span><h3>Twoje centrum dowodzenia</h3></div><span className="muted-caption">Wszystko pod ręką</span></div>
       <div className="dashboard-grid">
-        <article className="info-card featured-card"><div className="card-icon purple"><Gamepad2 size={19} /></div><div className="card-topline"><span>AKTUALNA INSTALACJA</span><span className="mini-status">NIE SKONFIGUROWANO</span></div><h4>Wybierz swoją wersję</h4><p>Skonfiguruj pierwszą instalację Minecrafta, aby rozpocząć.</p><button className="text-action" onClick={() => window.dispatchEvent(new CustomEvent("open-versions"))}>Przejdź do instalacji <span>→</span></button></article>
+        <article className="info-card featured-card"><div className="card-icon purple"><Gamepad2 size={19} /></div><div className="card-topline"><span>AKTUALNA INSTALACJA</span><span className="mini-status">NIE SKONFIGUROWANO</span></div><h4>Wybierz swoją wersję</h4><p>Skonfiguruj pierwszą instalację Minecrafta, aby rozpocząć.</p><button className="text-action" onClick={() => onNavigate("versions")}>Przejdź do instalacji <span>→</span></button></article>
         <article className="info-card"><div className="card-icon blue"><HardDrive size={19} /></div><div className="card-topline"><span>PRZECHOWYWANIE</span></div><h4>Folder gry</h4><p>Twoje pliki gry będą przechowywane lokalnie na komputerze.</p><div className="card-meta"><FolderOpen size={14} /> Lokalizacja do ustawienia</div></article>
         <article className="info-card"><div className="card-icon green"><Activity size={19} /></div><div className="card-topline"><span>STATUS LAUNCHERA</span></div><h4>Wszystko gotowe</h4><p>Interfejs Shoop Launcher działa poprawnie.</p><div className="card-meta"><Wifi size={14} /> Interfejs aktywny</div></article>
       </div>
