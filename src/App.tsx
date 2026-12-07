@@ -42,7 +42,24 @@ function App() {
 
   useEffect(() => {
     window.shoop?.getGameDirectory().then(path => { if (path) setGameDirectory(path); }).catch(() => {});
+    window.shoop?.getAccount().then(account => {
+      if (account?.mode) {
+        setAccountMode(account.mode);
+        setAccountSetupDone(true);
+        if (account.nickname) { setNickname(account.nickname); setSetupNickname(account.nickname); }
+      }
+    }).catch(() => {});
   }, []);
+
+  const saveAccountChoice = async (mode: AccountMode, name = "") => {
+    if (mode === "offline" && !/^[A-Za-z0-9_]{3,16}$/.test(name)) throw new Error("Nazwa gracza musi mieć 3–16 znaków: litery, cyfry lub podkreślenie.");
+    if (!window.shoop) throw new Error("Uruchom aplikację desktopową Shoop Launcher, aby zapisać profil.");
+    await window.shoop.saveAccount({ mode, nickname: mode === "offline" ? name : "" });
+    setAccountMode(mode);
+    if (mode === "offline") { setNickname(name); setSetupNickname(name); }
+    setAccountSetupDone(true);
+    setShowAccountSetup(false);
+  };
 
   const chooseDirectory = async () => {
     if (!window.shoop) { setDirectoryError("Uruchom aplikację Shoop Launcher, aby wybrać folder gry."); return; }
@@ -53,6 +70,10 @@ function App() {
     } catch { setDirectoryError("Nie udało się wybrać folderu."); }
     finally { setDirectoryBusy(false); }
   };
+
+  if (!accountSetupDone || showAccountSetup) {
+    return <AccountSetupPage initialMode={accountMode} nickname={setupNickname || nickname} setNickname={setSetupNickname} onChoose={saveAccountChoice} onBack={() => setShowAccountSetup(false)} canGoBack={accountSetupDone} />;
+  }
 
   return (
     <div className="app-shell">
@@ -79,8 +100,8 @@ function App() {
             <div className="online-status"><span className="status-dot" /> Modrinth API dostępne</div>
             <button className="icon-button" aria-label="Mody" onClick={() => setPage("mods")}><Download size={17} /></button>
             <div className="profile-wrap">
-              <button className="profile-button" onClick={() => setProfileOpen(!profileOpen)}><div className="avatar"><UserRound size={17} /></div><span>{nickname || "Gracz"}</span><ChevronDown size={14} /></button>
-              {profileOpen && <div className="profile-menu"><strong>{nickname || "Gracz"}</strong><span>Profil lokalny</span><button onClick={() => { setPage("profile"); setProfileOpen(false); }}>Zarządzaj profilem</button></div>}
+              <button className="profile-button" onClick={() => setProfileOpen(!profileOpen)}><div className="avatar"><UserRound size={17} /></div><span>{accountMode === "microsoft" ? "Konto Microsoft" : nickname || "Gracz"}</span><ChevronDown size={14} /></button>
+              {profileOpen && <div className="profile-menu"><strong>{accountMode === "microsoft" ? "Konto Microsoft" : nickname || "Gracz"}</strong><span>{accountMode === "offline" ? "Profil offline" : "Tryb premium"}</span><button onClick={() => { setPage("profile"); setProfileOpen(false); }}>Zarządzaj profilem</button><button onClick={() => { setShowAccountSetup(true); setProfileOpen(false); }}>Zmień typ konta</button></div>}
             </div>
           </div>
         </header>
