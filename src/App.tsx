@@ -126,6 +126,8 @@ function ModsPage({ gameVersion, loader, gameDirectory, onChooseDirectory }: { g
   const [error, setError] = useState("");
   const [installing, setInstalling] = useState<InstallState>({});
   const [notice, setNotice] = useState("");
+  const [targetDirectory, setTargetDirectory] = useState(gameDirectory);
+  useEffect(() => { if (gameDirectory) setTargetDirectory(gameDirectory); }, [gameDirectory]);
 
   const search = async () => {
     setLoading(true); setError(""); setNotice("");
@@ -148,8 +150,8 @@ function ModsPage({ gameVersion, loader, gameDirectory, onChooseDirectory }: { g
     if (!window.shoop) { setNotice("Instalowanie jest dostępne w aplikacji desktopowej Shoop Launcher."); return; }
     setInstalling(s => ({ ...s, [project.project_id]: "installing" })); setNotice("");
     try {
-      let target = gameDirectory;
-      if (!target) { target = await window.shoop.chooseGameDirectory() || ""; if (!target) throw new Error("Wybierz folder gry, aby kontynuować."); }
+      let target = targetDirectory;
+      if (!target) { target = await window.shoop.chooseGameDirectory() || ""; if (!target) throw new Error("Wybierz folder gry, aby kontynuować."); setTargetDirectory(target); }
       const result = await window.shoop.installMod({ projectId: project.project_id, gameVersion, loader, gameDirectory: target });
       setInstalling(s => ({ ...s, [project.project_id]: "installed" }));
       setNotice(`Zainstalowano ${project.title} — ${result.fileName}`);
@@ -162,7 +164,7 @@ function ModsPage({ gameVersion, loader, gameDirectory, onChooseDirectory }: { g
   return <div className="content mods-page">
     <div className="page-title-row"><div><div className="eyebrow"><Puzzle size={13}/> MODRINTH DISCOVER</div><h1>Katalog modów</h1><p className="subpage-description">Znajdź dodatki do swojej wersji Minecrafta i instaluj je jednym kliknięciem.</p></div><div className="api-pill"><span className="status-dot"/> MODRINTH API</div></div>
     <div className="mods-toolbar"><div className="search-box"><Search size={17}/><input value={query} onChange={e => setQuery(e.target.value)} onKeyDown={e => e.key === "Enter" && search()} placeholder="Szukaj modów, np. Sodium, JEI, Xaero..." /><button onClick={search}>Szukaj</button></div><div className="filter-chip"><SlidersHorizontal size={14}/><span>{gameVersion}</span><b>·</b><span>{loader === "neoforge" ? "NeoForge" : loader[0].toUpperCase()+loader.slice(1)}</span></div><select className="sort-select" value={sort} onChange={e => setSort(e.target.value)}><option value="downloads">Najpopularniejsze</option><option value="relevance">Trafność</option><option value="newest">Najnowsze</option><option value="updated">Ostatnio aktualizowane</option></select></div>
-    {!gameDirectory && <div className="info-banner compact"><FolderOpen size={17}/><span>Wybierz folder gry, aby móc instalować mody.</span><button onClick={onChooseDirectory}>Wybierz folder</button></div>}
+    {!targetDirectory && <div className="info-banner compact"><FolderOpen size={17}/><span>Wybierz folder gry, aby móc instalować mody.</span><button onClick={onChooseDirectory}>Wybierz folder</button></div>}
     {notice && <div className="notice-banner"><CheckCircle2 size={16}/>{notice}</div>}
     {error && <div className="error-banner">{error}<button onClick={search}><RefreshCw size={14}/> Spróbuj ponownie</button></div>}
     {loading ? <div className="loading-state"><LoaderCircle className="spin" size={28}/><span>Pobieranie modów z Modrinth...</span></div> : !error && projects.length === 0 ? <div className="empty-state"><div className="empty-icon"><Search/></div><h3>Nie znaleziono modów</h3><p>Zmień wyszukiwanie lub wybierz inną wersję Minecrafta albo loader.</p></div> : <div className="mods-grid">{projects.map(project => <article className="mod-card" key={project.project_id}>
